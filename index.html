@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev Toolbox · 开发者小工具箱</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0e1116;
+    --panel: #161a22;
+    --panel-2: #1d222c;
+    --border: #2a3040;
+    --text: #e6e9f0;
+    --muted: #8b93a7;
+    --accent: #4f8cff;
+    --ok: #3ddc97;
+    --err: #ff6b6b;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    overflow: hidden;
+  }
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 12px;
+    overflow-y: auto;
+  }
+  .brand {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    padding: 6px 10px 16px;
+  }
+  .nav-item {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: .15s;
+    font-family: inherit;
+  }
+  .nav-item:hover { background: var(--panel-2); color: var(--text); }
+  .nav-item.active { background: var(--accent); color: #fff; }
+
+  main {
+    flex: 1;
+    padding: 24px 28px;
+    overflow-y: auto;
+  }
+  .panel { display: none; max-width: 960px; }
+  .panel.active { display: block; }
+  h2 { font-size: 20px; margin-bottom: 4px; }
+  .desc { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+
+  textarea, input[type="text"], input[type="number"] {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    resize: vertical;
+    outline: none;
+    transition: border-color .15s;
+  }
+  textarea:focus, input:focus { border-color: var(--accent); }
+  textarea { min-height: 160px; line-height: 1.6; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  .btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: .15s;
+    font-family: inherit;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #3d7ae8; color: #fff; }
+
+  .status { font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat .num { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat .label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  @media (max-width: 720px) {
+    body { flex-direction: column; }
+    .sidebar {
+      width: 100%;
+      flex-direction: row;
+      overflow-x: auto;
+      padding: 8px;
+      gap: 6px;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: none; }
+    .nav-item { width: auto; white-space: nowrap; }
+    main { padding: 18px 16px; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">🧰 Dev Toolbox</div>
+  <button class="nav-item active" data-tool="json">JSON 格式化</button>
+  <button class="nav-item" data-tool="base64">Base64 编解码</button>
+  <button class="nav-item" data-tool="url">URL 编解码</button>
+  <button class="nav-item" data-tool="hash">哈希 SHA-256</button>
+  <button class="nav-item" data-tool="uuid">UUID 生成</button>
+  <button class="nav-item" data-tool="timestamp">时间戳转换</button>
+  <button class="nav-item" data-tool="case">大小写转换</button>
+  <button class="nav-item" data-tool="count">字数统计</button>
+</aside>
+
+<main>
+
+  <!-- JSON -->
+  <section class="panel active" id="panel-json">
+    <h2>JSON 格式化</h2>
+    <p class="desc">校验并格式化 / 压缩 JSON 文本。</p>
+    <textarea id="json-in" placeholder='{"name":"dev-toolbox","version":1}'></textarea>
+    <div class="row">
+      <button class="btn primary" id="json-format">格式化</button>
+      <button class="btn" id="json-minify">压缩</button>
+      <button class="btn" id="json-copy">复制结果</button>
+    </div>
+    <textarea id="json-out" placeholder="输出结果"></textarea>
+    <div class="status" id="json-status"></div>
+  </section>
+
+  <!-- Base64 -->
+  <section class="panel" id="panel-base64">
+    <h2>Base64 编解码</h2>
+    <p class="desc">支持中文 UTF-8 文本。</p>
+    <div class="field">
+      <label>输入</label>
+      <textarea id="b64-in" placeholder="输入文本或 Base64"></textarea>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="b64-encode">编码</button>
+      <button class="btn" id="b64-decode">解码</button>
+      <button class="btn" id="b64-copy">复制结果</button>
+    </div>
+    <div class="field">
+      <label>输出</label>
+      <textarea id="b64-out" readonly placeholder="结果"></textarea>
+    </div>
+    <div class="status" id="b64-status"></div>
+  </section>
+
+  <!-- URL -->
+  <section class="panel" id="panel-url">
+    <h2>URL 编解码</h2>
+    <p class="desc">对 URL 参数执行 encodeURIComponent / decodeURIComponent。</p>
+    <div class="field">
+      <label>输入</label>
+      <textarea id="url-in" placeholder="https://example.com/?q=你好 世界"></textarea>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="url-encode">编码</button>
+      <button class="btn" id="url-decode">解码</button>
+      <button class="btn" id="url-copy">复制结果</button>
+    </div>
+    <div class="field">
+      <label>输出</label>
+      <textarea id="url-out" readonly placeholder="结果"></textarea>
+    </div>
+    <div class="status" id="url-status"></div>
+  </section>
+
+  <!-- Hash -->
+  <section class="panel" id="panel-hash">
+    <h2>哈希 SHA-256</h2>
+    <p class="desc">使用浏览器 Web Crypto API 计算 SHA-256。</p>
+    <textarea id="hash-in" placeholder="输入文本"></textarea>
+    <div class="row">
+      <button class="btn primary" id="hash-go">计算</button>
+      <button class="btn" id="hash-copy">复制结果</button>
+    </div>
+    <input type="text" id="hash-out" readonly placeholder="SHA-256 结果">
+    <div class="status" id="hash-status"></div>
+  </section>
+
+  <!-- UUID -->
+  <section class="panel" id="panel-uuid">
+    <h2>UUID 生成</h2>
+    <p class="desc">批量生成 UUID v4。</p>
+    <div class="field">
+      <label>数量（1-100）</label>
+      <input type="number" id="uuid-count" value="5" min="1" max="100">
+    </div>
+    <div class="row">
+      <button class="btn primary" id="uuid-go">生成</button>
+      <button class="btn" id="uuid-copy">复制全部</button>
+    </div>
+    <textarea id="uuid-out" readonly placeholder="生成的 UUID"></textarea>
+    <div class="status" id="uuid-status"></div>
+  </section>
+
+  <!-- Timestamp -->
+  <section class="panel" id="panel-timestamp">
+    <h2>时间戳转换</h2>
+    <p class="desc">Unix 时间戳与日期时间互转（本地时区）。</p>
+    <div class="grid-2">
+      <div>
+        <div class="field">
+          <label>时间戳（秒 / 毫秒自动识别）</label>
+          <input type="text" id="ts-in" placeholder="1700000000">
+        </div>
+        <div class="row">
+          <button class="btn primary" id="ts-to-date">转为日期</button>
+          <button class="btn" id="ts-now">填入当前时间</button>
+        </div>
+      </div>
+      <div>
+        <div class="field">
+          <label>日期时间</label>
+          <input type="text" id="ts-date" placeholder="2024-01-01 12:00:00">
+        </div>
+        <div class="row">
+          <button class="btn primary" id="date-to-ts">转为时间戳</button>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>结果</label>
+      <textarea id="ts-out" readonly placeholder="结果"></textarea>
+    </div>
+    <div class="status" id="ts-status"></div>
+  </section>
+
+  <!-- Case -->
+  <section class="panel" id="panel-case">
+    <h2>大小写转换</h2>
+    <p class="desc">常见命名风格转换。</p>
+    <textarea id="case-in" placeholder="hello world"></textarea>
+    <div class="row">
+      <button class="btn" data-case="upper">UPPER CASE</button>
+      <button class="btn" data-case="lower">lower case</button>
+      <button class="btn" data-case="title">Title Case</button>
+      <button class="btn" data-case="camel">camelCase</button>
+      <button class="btn" data-case="pascal">PascalCase</button>
+      <button class="btn" data-case="snake">snake_case</button>
+      <button class="btn" data-case="kebab">kebab-case</button>
+      <button class="btn" id="case-copy">复制结果</button>
+    </div>
+    <textarea id="case-out" readonly placeholder="结果"></textarea>
+  </section>
+
+  <!-- Count -->
+  <section class="panel" id="panel-count">
+    <h2>字数统计</h2>
+    <p class="desc">实时统计文本信息。</p>
+    <textarea id="count-in" placeholder="输入文本..."></textarea>
+    <div class="stat-grid">
+      <div class="stat"><div class="num" id="stat-chars">0</div><div class="label">字符数</div></div>
+      <div class="stat"><div class="num" id="stat-words">0</div><div class="label">词数</div></div>
+      <div class="stat"><div class="num" id="stat-lines">0</div><div class="label">行数</div></div>
+      <div class="stat"><div class="num" id="stat-bytes">0</div><div class="label">字节数</div></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ========== 通用 ==========
+const $ = id => document.getElementById(id);
+
+function setStatus(id, msg, ok) {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'status ' + (ok ? 'ok' : 'err');
+}
+
+function copyText(text, statusEl) {
+  if (!text) return;
+  const done = () => {
+    if (statusEl) {
+      statusEl.textContent = '✓ 已复制';
+      statusEl.className = 'status ok';
+      setTimeout(() => { statusEl.textContent = ''; }, 1500);
+    }
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+// ========== 导航切换 ==========
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $('panel-' + btn.dataset.tool).classList.add('active');
+  });
+});
+
+// ========== JSON ==========
+function handleJson(minify) {
+  const input = $('json-in').value.trim();
+  const out = $('json-out');
+  if (!input) {
+    out.value = '';
+    setStatus('json-status', '请输入 JSON', false);
+    return;
+  }
+  try {
+    const obj = JSON.parse(input);
+    out.value = minify ? JSON.stringify(obj) : JSON.stringify(obj, null, 2);
+    setStatus('json-status', '✓ 合法 JSON' + (minify ? '（已压缩）' : ''), true);
+  } catch (e) {
+    out.value = '';
+    setStatus('json-status', '✗ ' + e.message, false);
+  }
+}
+$('json-format').onclick = () => handleJson(false);
+$('json-minify').onclick = () => handleJson(true);
+$('json-copy').onclick = () => copyText($('json-out').value, $('json-status'));
+
+// ========== Base64 ==========
+function b64Encode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+function b64Decode(str) {
+  const bin = atob(str.replace(/\s/g, ''));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+$('b64-encode').onclick = () => {
+  const v = $('b64-in').value;
+  if (!v) { $('b64-out').value = ''; setStatus('b64-status', '请输入内容', false); return; }
+  $('b64-out').value = b64Encode(v);
+  setStatus('b64-status', '✓ 编码完成', true);
+};
+$('b64-decode').onclick = () => {
+  const v = $('b64-in').value.trim();
+  if (!v) { $('b64-out').value = ''; setStatus('b64-status', '请输入内容', false); return; }
+  try {
+    $('b64-out').value = b64Decode(v);
+    setStatus('b64-status', '✓ 解码完成', true);
+  } catch (e) {
+    $('b64-out').value = '';
+    setStatus('b64-status', '✗ 不是合法的 Base64 字符串', false);
+  }
+};
+$('b64-copy').onclick = () => copyText($('b64-out').value, $('b64-status'));
+
+// ========== URL ==========
+$('url-encode').onclick = () => {
+  const v = $('url-in').value;
+  if (!v) { setStatus('url-status', '请输入内容', false); return; }
+  $('url-out').value = encodeURIComponent(v);
+  setStatus('url-status', '✓ 编码完成', true);
+};
+$('url-decode').onclick = () => {
+  const v = $('url-in').value.trim();
+  if (!v) { setStatus('url-status', '请输入内容', false); return; }
+  try {
+    $('url-out').value = decodeURIComponent(v);
+    setStatus('url-status', '✓ 解码完成', true);
+  } catch (e) {
+    $('url-out').value = '';
+    setStatus('url-status', '✗ 非法的 URL 编码', false);
+  }
+};
+$('url-copy').onclick = () => copyText($('url-out').value, $('url-status'));
+
+// ========== Hash ==========
+$('hash-go').onclick = async () => {
+  const v = $('hash-in').value;
+  if (!v) { setStatus('hash-status', '请输入内容', false); return; }
+  if (!(window.crypto && crypto.subtle)) {
+    setStatus('hash-status', '✗ 当前环境不支持 Web Crypto（请用 HTTPS 或 localhost 访问）', false);
+    return;
+  }
+  try {
+    const data = new TextEncoder().encode(v);
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    $('hash-out').value = hex;
+    setStatus('hash-status', '✓ 计算完成', true);
+  } catch (e) {
+    setStatus('hash-status', '✗ ' + e.message, false);
+  }
+};
+$('hash-copy').onclick = () => copyText($('hash-out').value, $('hash-status'));
+
+// ========== UUID ==========
+function uuidv4() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+$('uuid-go').onclick = () => {
+  let n = parseInt($('uuid-count').value, 10);
+  if (isNaN(n) || n < 1) n = 1;
+  if (n > 100) n = 100;
+  $('uuid-count').value = n;
+  $('uuid-out').value = Array.from({ length: n }, uuidv4).join('\n');
+  setStatus('uuid-status', '✓ 已生成 ' + n + ' 个 UUID', true);
+};
+$('uuid-copy').onclick = () => {
+  if (!$('uuid-out').value) $('uuid-go').click();
+  copyText($('uuid-out').value, $('uuid-status'));
+};
+
+// ========== Timestamp ==========
+const pad = n => String(n).padStart(2, '0');
+function formatDate(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+         `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+$('ts-to-date').onclick = () => {
+  const raw = $('ts-in').value.trim();
+  if (!raw) { setStatus('ts-status', '请输入时间戳', false); return; }
+  if (!/^-?\d+$/.test(raw)) { setStatus('ts-status', '✗ 请输入纯数字时间戳', false); return; }
+  let n = Number(raw);
+  if (Math.abs(n) < 1e11) n *= 1000; // 秒 → 毫秒
+  const d = new Date(n);
+  if (isNaN(d.getTime())) { setStatus('ts-status', '✗ 无效时间戳', false); return; }
+  $('ts-out').value =
+    `本地时间：${formatDate(d)}\n` +
+    `ISO 8601：${d.toISOString()}\n` +
+    `UTC 时间：${d.toUTCString()}`;
+  setStatus('ts-status', '✓ 转换完成', true);
+};
+$('ts-now').onclick = () => {
+  $('ts-in').value = Math.floor(Date.now() / 1000);
+};
+$('date-to-ts').onclick = () => {
+  const raw = $('ts-date').value.trim();
+  if (!raw) { setStatus('ts-status', '请输入日期时间', false); return; }
+  const d = /T/.test(raw) ? new Date(raw) : new Date(raw.replace(/-/g, '/'));
+  if (isNaN(d.getTime())) {
+    setStatus('ts-status', '✗ 无法解析日期，格式如 2024-01-01 12:00:00', false);
+    return;
+  }
+  $('ts-out').value = `秒：${Math.floor(d.getTime() / 1000)}\n毫秒：${d.getTime()}`;
+  setStatus('ts-status', '✓ 转换完成', true);
+};
+
+// ========== Case ==========
+function toWords(s) {
+  return s
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_\-]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+document.querySelectorAll('[data-case]').forEach(btn => {
+  btn.onclick = () => {
+    const v = $('case-in').value;
+    if (!v) return;
+    const words = toWords(v);
+    let out = '';
+    switch (btn.dataset.case) {
+      case 'upper':  out = v.toUpperCase(); break;
+      case 'lower':  out = v.toLowerCase(); break;
+      case 'title':  out = words.map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' '); break;
+      case 'camel':  out = words.map((w, i) => i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()).join(''); break;
+      case 'pascal': out = words.map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(''); break;
+      case 'snake':  out = words.map(w => w.toLowerCase()).join('_'); break;
+      case 'kebab':  out = words.map(w => w.toLowerCase()).join('-'); break;
+    }
+    $('case-out').value = out;
+  };
+});
+$('case-copy').onclick = () => copyText($('case-out').value, null);
+
+// ========== Count ==========
+$('count-in').addEventListener('input', () => {
+  const v = $('count-in').value;
+  $('stat-chars').textContent = v.length;
+  $('stat-words').textContent = v.trim() ? v.trim().split(/\s+/).length : 0;
+  $('stat-lines').textContent = v ? v.split('\n').length : 0;
+  $('stat-bytes').textContent = new TextEncoder().encode(v).length;
+});
+</script>
+</body>
+</html>
